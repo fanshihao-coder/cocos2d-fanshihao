@@ -1,0 +1,7 @@
+build/
+cocos2d
+*.o
+*.d
+*.a
+*.so
+*.DS_Store
