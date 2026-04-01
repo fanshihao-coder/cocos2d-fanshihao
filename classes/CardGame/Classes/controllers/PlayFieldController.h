@@ -78,6 +78,17 @@ public:
         _onCardMatchedCallback = cb;
     }
 
+    /**
+     * @brief 公开接口：刷新主牌区卡牌点击状态
+     * 在 tray 变更后由 GameController 调用，无需重建视图。
+     */
+    void refreshClickStates();
+
+    /**
+     * @brief 是否有动画正在播放
+     */
+    bool isAnimating() const { return _isAnimating; }
+
 private:
     /**
      * @brief 刷新主牌区所有牌的点击状态（匹配项高亮/禁用）
@@ -89,4 +100,5 @@ private:
     PlayFieldView*              _playFieldView;          ///< 主牌区视图
     UndoManager*                _undoManager;            ///< 撤销管理器
     OnCardMatchedCallback       _onCardMatchedCallback;  ///< 匹配成功回调
+    bool                        _isAnimating;            ///< 动画播放中标志
 };

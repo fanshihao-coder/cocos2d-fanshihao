@@ -7,6 +7,7 @@ USING_NS_CC;
 PlayFieldController::PlayFieldController()
     : _playFieldView(nullptr)
     , _undoManager(nullptr)
+    , _isAnimating(false)
 {
 }
 
@@ -38,6 +39,7 @@ void PlayFieldController::initView()
 bool PlayFieldController::handleCardClick(int cardId)
 {
     if (!_gameModel || !_playFieldView) return false;
+    if (_isAnimating) return false;
 
     auto card = _gameModel->findPlayfieldCard(cardId);
     if (!card) return false;
@@ -66,7 +68,14 @@ bool PlayFieldController::handleCardClick(int cardId)
     // 将被匹配的桌面牌设为新的手牌区顶牌（在通知 GameController 前更新好 Model）
     _gameModel->setTrayCard(card);
 
-    // 3. 播放平移动画到手牌区顶部
+    // 3. 禁止动画期间的重复点击
+    _isAnimating = true;
+    for (const auto& c : _gameModel->getPlayfieldCards())
+    {
+        if (c) _playFieldView->setCardClickEnabled(c->getId(), false);
+    }
+
+    // 4. 播放平移动画到手牌区顶部
     Vec2 trayWorldPos = Vec2(GameConstants::kTrayPositionX, GameConstants::kTrayPositionY);
     _playFieldView->playCardMoveAnimation(cardId, trayWorldPos,
         [this, cardId]() {
@@ -74,11 +83,12 @@ bool PlayFieldController::handleCardClick(int cardId)
             _playFieldView->removeCard(cardId);
             // 刷新点击状态
             refreshCardClickStates();
+            // 解除动画锁
+            _isAnimating = false;
+            // 通知外部（GameController）tray 已更新
+            if (_onCardMatchedCallback)
+                _onCardMatchedCallback(cardId);
         });
-
-    // 4. 通知外部（GameController）tray 已更新
-    if (_onCardMatchedCallback)
-        _onCardMatchedCallback(cardId);
 
     return true;
 }
@@ -112,6 +122,11 @@ void PlayFieldController::undoPlayfieldCard(int movedCardId,
     // 此处通过 PlayFieldView 提供的 restoreCard 接口完成
     // 具体节点由 GameController 传入（见 GameController::handleUndo）
     if (onComplete) onComplete();
+}
+
+void PlayFieldController::refreshClickStates()
+{
+    refreshCardClickStates();
 }
 
 void PlayFieldController::refreshCardClickStates()

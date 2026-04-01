@@ -80,22 +80,17 @@ void GameController::onCardMatched(int matchedCardId)
 {
     if (!_gameModel) return;
 
-    // PlayFieldController 已在 handleCardClick 中将匹配的桌面牌设为新 tray，
-    // 此处 tray 已是最新值，直接刷新视图即可
     auto trayCard = _gameModel->getTrayCard();
     if (!trayCard) return;
 
-    // 让 StackController 重新初始化视图以更新 tray 显示
+    // 仅更新 StackView 中的 tray 显示，不重建主牌区
     _stackController.initView();
-
-    // 刷新主牌区点击状态
-    _playFieldController.initView();
 }
 
 void GameController::onTrayUpdated()
 {
-    // 手牌区顶牌更新完成，刷新主牌区所有牌的点击状态
-    _playFieldController.initView();
+    // 手牌区顶牌更新完成，仅刷新主牌区点击状态（不重建视图）
+    _playFieldController.refreshClickStates();
 }
 
 void GameController::onUndoStackChanged(bool hasUndo)
@@ -107,6 +102,9 @@ void GameController::onUndoStackChanged(bool hasUndo)
 void GameController::handleUndo()
 {
     if (!_undoManager.hasUndo()) return;
+
+    // 动画播放中禁止回退
+    if (_playFieldController.isAnimating()) return;
 
     UndoModel record = _undoManager.popUndoRecord();
 
